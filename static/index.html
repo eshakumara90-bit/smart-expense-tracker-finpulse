@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinPulse · AI-Powered Smart Expense Tracker &amp; Financial Insights</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Auth Gate -->
+  <section class="auth-screen" id="authScreen" hidden>
+    <div class="auth-card card">
+      <div class="brand auth-brand">
+        <div class="brand-logo">₹</div>
+        <div>
+          <h1>FinPulse AI</h1>
+          <p class="subtitle">Smart Expense Tracker &amp; Financial Insights Visualizer</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="tab-btn active" id="tabLogin" type="button">Sign In</button>
+        <button class="tab-btn" id="tabRegister" type="button">Create Account</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <label>
+          <span>Email</span>
+          <input type="email" id="loginEmail" placeholder="you@example.com" required />
+        </label>
+        <label>
+          <span>Password</span>
+          <input type="password" id="loginPassword" placeholder="••••••••" required />
+        </label>
+        <button class="btn btn-primary btn-full" type="submit">Sign In</button>
+      </form>
+
+      <form id="registerForm" class="auth-form" hidden>
+        <label>
+          <span>Full Name</span>
+          <input type="text" id="regName" placeholder="Alex Rivera" required />
+        </label>
+        <label>
+          <span>Email</span>
+          <input type="email" id="regEmail" placeholder="alex@example.com" required />
+        </label>
+        <label>
+          <span>Password (min 6 chars)</span>
+          <input type="password" id="regPassword" minlength="6" placeholder="••••••" required />
+        </label>
+        <button class="btn btn-primary btn-full" type="submit">Create Secure Account</button>
+      </form>
+
+      <div class="auth-divider"><span>or</span></div>
+      <button class="btn btn-secondary btn-full" id="demoLoginBtn" type="button">
+        Launch Instant Demo Account (90-Day Dataset)
+      </button>
+      <p class="auth-error" id="authError" hidden></p>
+    </div>
+  </section>
+
+  <!-- Main App Shell -->
+  <div id="appShell" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">₹</div>
+        <div>
+          <h1>FinPulse AI</h1>
+          <p class="subtitle" id="welcomeUser">Smart Expense Tracker</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="select-wrap" title="Display currency (10 supported currencies)">
+          <span>Currency</span>
+          <select id="currencySelect">
+            <option value="INR">INR (₹)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="JPY">JPY (¥)</option>
+            <option value="AUD">AUD (A$)</option>
+            <option value="CAD">CAD (C$)</option>
+            <option value="SGD">SGD (S$)</option>
+            <option value="AED">AED (د.إ)</option>
+            <option value="CHF">CHF</option>
+          </select>
+        </label>
+        <label class="select-wrap" title="Filter dashboard by month">
+          <span>Period</span>
+          <select id="monthSelect"></select>
+        </label>
+        <button class="btn btn-secondary" id="openImportBtn" type="button">Import CSV</button>
+        <a class="btn btn-secondary" href="/api/export-csv" download="finpulse_expenses.csv">CSV</a>
+        <a class="btn btn-secondary" id="exportPdfBtn" href="/api/export-pdf" download="finpulse_financial_report.pdf">PDF Report</a>
+        <button class="btn btn-secondary" id="openBudgetBtn" type="button">Budgets</button>
+        <button class="btn btn-ghost" id="seedBtn" type="button" title="Reset and load 90-day sample data">Sample Data</button>
+
+        <!-- Smart Notifications Bell -->
+        <div class="notif-wrap">
+          <button class="btn btn-icon" id="notifBtn" type="button" aria-label="Notifications" title="Smart Notifications">
+            🔔 <span class="notif-badge" id="notifCount" hidden>0</span>
+          </button>
+          <div class="notif-dropdown card" id="notifDropdown" hidden>
+            <div class="notif-head"><strong>Smart Notifications</strong></div>
+            <div id="notifList" class="notif-list"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-icon" id="themeToggleBtn" type="button" aria-label="Toggle theme" title="Toggle Dark/Light Theme">☀</button>
+        <button class="btn btn-ghost" id="logoutBtn" type="button">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- KPI Cards -->
+      <section class="kpi-grid" aria-label="Key Financial Metrics">
+        <article class="card kpi-card">
+          <div class="kpi-label">Total Budget</div>
+          <div class="kpi-value" id="kpiTotalBudget">₹0.00</div>
+          <div class="kpi-meta" id="kpiRemainingMeta">Remaining: ₹0.00</div>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-label">Total Expenses</div>
+          <div class="kpi-value" id="kpiTotalSpend">₹0.00</div>
+          <div class="kpi-meta" id="kpiMomBadge">Loading...</div>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-label">Total Savings</div>
+          <div class="kpi-value" id="kpiTotalSavings">₹0.00</div>
+          <div class="kpi-meta" id="kpiDailyAvg">Daily avg: ₹0.00</div>
+        </article>
+
+        <article class="card kpi-card">
+          <div class="kpi-label">ML Next-Month Prediction</div>
+          <div class="kpi-value" id="kpiForecast">₹0.00</div>
+          <div class="kpi-meta" id="kpiForecastMeta">EOM projection: ₹0.00</div>
+        </article>
+      </section>
+
+      <!-- 5 Visualizations Grid -->
+      <section class="charts-grid">
+        <!-- 1. Line Chart -->
+        <article class="card chart-card span-2">
+          <div class="card-header">
+            <div>
+              <h2>Line Chart · Daily &amp; Monthly Spending Trends</h2>
+              <p class="card-sub">Daily spend with 7-day moving average (hover to inspect)</p>
+            </div>
+            <div class="legend-inline">
+              <span class="dot dot-primary"></span> Daily
+              <span class="dot dot-accent"></span> 7-Day Avg
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="trendCanvas"></canvas></div>
+        </article>
+
+        <!-- 2. Pie Chart -->
+        <article class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h2>Pie Chart · Category Spending</h2>
+              <p class="card-sub">Share across 8 categories</p>
+            </div>
+          </div>
+          <div class="donut-layout">
+            <div class="canvas-wrap donut-wrap"><canvas id="pieCanvas"></canvas></div>
+            <ul class="donut-legend" id="pieLegend"></ul>
+          </div>
+        </article>
+
+        <!-- 3. Doughnut Chart (Budget Utilization) -->
+        <article class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h2>Doughnut · Budget Utilization</h2>
+              <p class="card-sub">Active month budget consumed</p>
+            </div>
+          </div>
+          <div class="canvas-wrap donut-wrap"><canvas id="budgetDoughnutCanvas"></canvas></div>
+          <div class="budget-bars compact-bars" id="budgetBars"></div>
+        </article>
+
+        <!-- 4. Bar Chart (Day-of-Week Comparison) -->
+        <article class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h2>Bar Chart · Expense Comparison</h2>
+              <p class="card-sub">Average spend by day of week</p>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="weekdayCanvas"></canvas></div>
+        </article>
+
+        <!-- 5. Stacked Bar Chart (Monthly Category Comparison) -->
+        <article class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h2>Stacked Bar · Monthly Comparison</h2>
+              <p class="card-sub">Category mix across recent months</p>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="stackedCanvas"></canvas></div>
+        </article>
+      </section>
+
+      <!-- AI Insights, Unusual Spending, Savings Goals, AI Chatbot -->
+      <section class="insights-grid-3">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>AI Financial Insights</h2>
+              <p class="card-sub">Personalized money-saving suggestions</p>
+            </div>
+            <span class="pill pill-accent">AI Tips</span>
+          </div>
+          <div class="tips-list" id="tipsList"></div>
+
+          <div class="sub-section">
+            <h3>Unusual Spending Detection (&ge; 1.9&sigma;)</h3>
+            <div class="anomaly-list" id="anomalyList"></div>
+          </div>
+        </article>
+
+        <!-- Savings Goal Tracker -->
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>Savings Goal Tracker</h2>
+              <p class="card-sub">Set targets &amp; monitor progress</p>
+            </div>
+            <span class="pill pill-accent">Goals</span>
+          </div>
+          <form id="goalForm" class="goal-form">
+            <input type="text" id="goalName" placeholder="Goal name (e.g., Emergency Fund)" required />
+            <div class="form-row">
+              <input type="number" id="goalTarget" step="1" min="1" placeholder="Target (₹)" required />
+              <input type="date" id="goalDate" title="Target date" />
+            </div>
+            <button class="btn btn-secondary btn-full" type="submit">+ Add Savings Goal</button>
+          </form>
+          <div class="goals-list" id="goalsList"></div>
+        </article>
+
+        <!-- AI Chatbot -->
+        <article class="card chat-card">
+          <div class="card-header">
+            <div>
+              <h2>AI Financial Assistant</h2>
+              <p class="card-sub">Ask about expenses, budgets, forecasts &amp; savings</p>
+            </div>
+            <span class="pill pill-accent">Chatbot</span>
+          </div>
+          <div class="chat-messages" id="chatMessages">
+            <div class="chat-msg bot">Hi! Ask me anything like <em>"What's my remaining budget?"</em>, <em>"How much did I spend on Food?"</em>, or <em>"Predict next month"</em>.</div>
+          </div>
+          <div class="chat-chips">
+            <button class="chip" type="button" data-q="What is my remaining budget?">Remaining budget?</button>
+            <button class="chip" type="button" data-q="Predict next month expenses">ML forecast?</button>
+            <button class="chip" type="button" data-q="Give me saving tips">Saving tips?</button>
+          </div>
+          <form id="chatForm" class="chat-form">
+            <input type="text" id="chatInput" placeholder="Ask a financial question..." required />
+            <button class="btn btn-primary" type="submit">Ask</button>
+          </form>
+        </article>
+      </section>
+
+      <!-- Expense Logger (with Voice Entry) & Filterable Ledger -->
+      <section class="workspace-grid">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>Log Daily Expense</h2>
+              <p class="card-sub">Supports smart auto-categorization &amp; voice</p>
+            </div>
+            <button class="btn btn-secondary" id="voiceBtn" type="button" title="Speak an expense e.g. Spent 12 dollars on Starbucks coffee">🎤 Voice</button>
+          </div>
+          <p class="auto-hint" id="voiceStatus" hidden></p>
+          <form id="expenseForm" class="expense-form">
+            <div class="form-row">
+              <label>
+                <span>Date</span>
+                <input type="date" id="expDate" required />
+              </label>
+              <label>
+                <span>Amount</span>
+                <input type="number" id="expAmount" step="0.01" min="0.01" placeholder="250.00" required />
+              </label>
+            </div>
+            <label>
+              <span>Transaction Currency</span>
+              <select id="expCurrency">
+                <option value="INR">INR (₹) - Indian Rupee</option>
+                <option value="USD">USD ($) - US Dollar</option>
+                <option value="EUR">EUR (€) - Euro</option>
+                <option value="GBP">GBP (£) - British Pound</option>
+                <option value="JPY">JPY (¥) - Japanese Yen</option>
+                <option value="AUD">AUD (A$) - Australian Dollar</option>
+                <option value="CAD">CAD (C$) - Canadian Dollar</option>
+                <option value="SGD">SGD (S$) - Singapore Dollar</option>
+                <option value="AED">AED (د.إ) - UAE Dirham</option>
+                <option value="CHF">CHF - Swiss Franc</option>
+              </select>
+            </label>
+
+            <label>
+              <span>Title / Merchant</span>
+              <input type="text" id="expTitle" placeholder="e.g., Starbucks Latte, Clinic Visit" required />
+              <small class="auto-hint" id="autoCatHint">Type a merchant to preview smart category prediction</small>
+            </label>
+
+            <div class="form-row">
+              <label>
+                <span>Category</span>
+                <select id="expCategory">
+                  <option value="Auto">Auto-detect (Smart)</option>
+                  <option value="Food">Food</option>
+                  <option value="Travel">Travel</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="College">College</option>
+                  <option value="Healthcare">Healthcare</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Bills">Bills</option>
+                  <option value="Others">Others</option>
+                </select>
+              </label>
+              <label>
+                <span>Payment Method</span>
+                <select id="expMethod">
+                  <option value="UPI">UPI</option>
+                  <option value="Card">Card</option>
+                  <option value="Debit Card">Debit Card</option>
+                  <option value="Cash">Cash</option>
+                </select>
+              </label>
+            </div>
+
+            <label>
+              <span>Notes (optional)</span>
+              <input type="text" id="expNotes" placeholder="Lunch with study group" />
+            </label>
+
+            <button class="btn btn-primary btn-full" type="submit">+ Add Expense</button>
+          </form>
+        </article>
+
+        <article class="card ledger-card">
+          <div class="card-header ledger-header">
+            <div>
+              <h2>Transaction Ledger</h2>
+              <p class="card-sub" id="ledgerCount">0 transactions</p>
+            </div>
+            <div class="ledger-filters">
+              <input type="search" id="searchInput" placeholder="Search merchant or notes..." />
+              <select id="categoryFilter">
+                <option value="All">All Categories</option>
+                <option value="Food">Food</option>
+                <option value="Travel">Travel</option>
+                <option value="Shopping">Shopping</option>
+                <option value="College">College</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Bills">Bills</option>
+                <option value="Others">Others</option>
+              </select>
+              <input type="date" id="filterFrom" title="From date" />
+              <input type="date" id="filterTo" title="To date" />
+              <input type="number" id="filterMin" step="1" min="0" placeholder="Min ₹" title="Min amount" />
+              <input type="number" id="filterMax" step="1" min="0" placeholder="Max ₹" title="Max amount" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Merchant / Title</th>
+                  <th>Category</th>
+                  <th>Method</th>
+                  <th class="num">Amount</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit Expense Modal -->
+  <div class="modal-backdrop" id="editModal" hidden>
+    <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+      <div class="modal-header">
+        <h2 id="editTitle">Edit Expense</h2>
+        <button class="btn btn-icon" type="button" data-close="editModal">&times;</button>
+      </div>
+      <form id="editForm" class="modal-body">
+        <input type="hidden" id="editId" />
+        <div class="form-row">
+          <label><span>Date</span><input type="date" id="editDate" required /></label>
+          <label><span>Amount</span><input type="number" id="editAmount" step="0.01" min="0.01" required /></label>
+        </div>
+        <label>
+          <span>Currency</span>
+          <select id="editCurrency">
+            <option value="INR">INR (₹)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="GBP">GBP (£)</option>
+            <option value="JPY">JPY (¥)</option>
+            <option value="AUD">AUD (A$)</option>
+            <option value="CAD">CAD (C$)</option>
+            <option value="SGD">SGD (S$)</option>
+            <option value="AED">AED (د.إ)</option>
+            <option value="CHF">CHF</option>
+          </select>
+        </label>
+        <label><span>Title</span><input type="text" id="editExpTitle" required /></label>
+        <div class="form-row">
+          <label>
+            <span>Category</span>
+            <select id="editCategory">
+              <option value="Food">Food</option>
+              <option value="Travel">Travel</option>
+              <option value="Shopping">Shopping</option>
+              <option value="College">College</option>
+              <option value="Healthcare">Healthcare</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Bills">Bills</option>
+              <option value="Others">Others</option>
+            </select>
+          </label>
+          <label>
+            <span>Payment Method</span>
+            <select id="editMethod">
+              <option value="UPI">UPI</option>
+              <option value="Card">Card</option>
+              <option value="Debit Card">Debit Card</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </label>
+        </div>
+        <label><span>Notes</span><input type="text" id="editNotes" /></label>
+      </form>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" type="button" data-close="editModal">Cancel</button>
+        <button class="btn btn-primary" id="saveEditBtn" type="button">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV Import Modal -->
+  <div class="modal-backdrop" id="importModal" hidden>
+    <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+      <div class="modal-header">
+        <h2 id="importTitle">Import &amp; Clean CSV Expenses</h2>
+        <button class="btn btn-icon" type="button" data-close="importModal">&times;</button>
+      </div>
+      <p class="card-sub">
+        Supports messy CSVs (flexible headers like <code>Date, Description, Amount, Category</code>, currency symbols, and missing categories).
+      </p>
+      <div class="modal-body">
+        <label class="file-drop">
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" />
+          <span>Choose a .csv file or paste CSV text below</span>
+        </label>
+        <textarea id="csvTextarea" rows="7" placeholder="date,title,category,amount,payment_method&#10;2026-11-28,Starbucks Coffee,,₹250.00,Card&#10;2026-11-29,Uber Ride to College,Travel,180.00,UPI"></textarea>
+        <div id="importReport" class="import-report" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" type="button" data-close="importModal">Cancel</button>
+        <button class="btn btn-primary" id="runImportBtn" type="button">Run Cleaning &amp; Import</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Budget Settings Modal -->
+  <div class="modal-backdrop" id="budgetModal" hidden>
+    <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="budgetTitle">
+      <div class="modal-header">
+        <h2 id="budgetTitle">Monthly Category Budgets (₹)</h2>
+        <button class="btn btn-icon" type="button" data-close="budgetModal">&times;</button>
+      </div>
+      <form id="budgetForm" class="modal-body budget-form"></form>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" type="button" data-close="budgetModal">Cancel</button>
+        <button class="btn btn-primary" id="saveBudgetBtn" type="button">Save Budgets</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/charts.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
